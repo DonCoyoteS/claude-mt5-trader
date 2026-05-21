@@ -1,0 +1,32 @@
+# Secrets — never commit these
+.env
+*.env
+
+# Trade logs and signal files — personal data, not for sharing
+logs/
+mt5-bridge/signals/
+mt5-bridge/backtest_results.json
+mt5-bridge/demo_log.json
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.egg-info/
+dist/
+build/
+.venv/
+venv/
+env/
+
+# Node (if any scripts added later)
+node_modules/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Pine scripts (optional — remove this line if you want to track them)
+# pine/
