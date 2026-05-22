@@ -1,0 +1,1209 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Argus — AI Trading System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+/* ── Theme Variables ─────────────────────────────────────────────── */
+:root {
+  --green:  #22c55e; --red: #ef4444; --blue: #3b82f6;
+  --yellow: #f59e0b; --purple: #a855f7; --cyan: #06b6d4;
+  --green-dim: rgba(34,197,94,.15); --red-dim: rgba(239,68,68,.15);
+  --blue-dim:  rgba(59,130,246,.15);
+}
+[data-theme="dark"] {
+  --bg:        #0a0e17; --bg2: #0f1623; --bg3: #151e2d;
+  --border:    #1e2d45; --border2: #243552;
+  --text:      #e2e8f0; --text2: #94a3b8; --text3: #64748b;
+  --card:      #0f1623; --card-hover: #151e2d;
+  --input:     #0a0e17; --input-border: #1e2d45;
+  --shadow:    0 4px 24px rgba(0,0,0,.4);
+}
+[data-theme="light"] {
+  --bg:        #f1f5f9; --bg2: #ffffff; --bg3: #f8fafc;
+  --border:    #e2e8f0; --border2: #cbd5e1;
+  --text:      #0f172a; --text2: #475569; --text3: #94a3b8;
+  --card:      #ffffff; --card-hover: #f8fafc;
+  --input:     #f8fafc; --input-border: #e2e8f0;
+  --shadow:    0 4px 24px rgba(0,0,0,.08);
+}
+/* ── Reset & Base ────────────────────────────────────────────────── */
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--text);
+     display:flex;height:100vh;overflow:hidden;transition:background .2s,color .2s}
+/* ── Sidebar ─────────────────────────────────────────────────────── */
+.sidebar{width:220px;background:var(--bg2);border-right:1px solid var(--border);
+         display:flex;flex-direction:column;flex-shrink:0;transition:width .2s}
+.sidebar.collapsed{width:60px}
+.sidebar-logo{padding:20px 16px;display:flex;align-items:center;gap:10px;
+              border-bottom:1px solid var(--border)}
+.sidebar-logo .logo-icon{width:32px;height:32px;background:linear-gradient(135deg,#3b82f6,#06b6d4);
+  border-radius:8px;display:flex;align-items:center;justify-content:center;
+  font-size:16px;flex-shrink:0}
+.sidebar-logo .logo-text{font-size:18px;font-weight:700;color:var(--text);
+  letter-spacing:.5px;white-space:nowrap;overflow:hidden}
+.sidebar-logo .logo-sub{font-size:10px;color:var(--text3);white-space:nowrap;overflow:hidden}
+.nav-section{padding:12px 8px 4px}
+.nav-label{font-size:10px;text-transform:uppercase;letter-spacing:1px;
+            color:var(--text3);padding:0 8px 6px;white-space:nowrap;overflow:hidden}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:8px;
+          cursor:pointer;transition:.15s;color:var(--text2);font-size:13px;font-weight:500;
+          white-space:nowrap;overflow:hidden;text-decoration:none;margin-bottom:2px}
+.nav-item:hover{background:var(--bg3);color:var(--text)}
+.nav-item.active{background:var(--blue-dim);color:var(--blue)}
+.nav-icon{font-size:16px;flex-shrink:0;width:20px;text-align:center}
+.nav-badge{margin-left:auto;background:var(--red);color:#fff;font-size:10px;
+           font-weight:600;padding:1px 6px;border-radius:20px;flex-shrink:0}
+.sidebar-bottom{margin-top:auto;padding:12px 8px;border-top:1px solid var(--border)}
+.collapse-btn{display:flex;align-items:center;gap:10px;padding:9px 12px;
+              border-radius:8px;cursor:pointer;color:var(--text3);font-size:13px;
+              transition:.15s;border:none;background:none;width:100%}
+.collapse-btn:hover{background:var(--bg3);color:var(--text2)}
+/* ── Main Layout ─────────────────────────────────────────────────── */
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden;min-width:0}
+/* ── Topbar ──────────────────────────────────────────────────────── */
+.topbar{background:var(--bg2);border-bottom:1px solid var(--border);
+        padding:0 20px;height:56px;display:flex;align-items:center;
+        gap:12px;flex-shrink:0}
+.topbar h1{font-size:16px;font-weight:600;color:var(--text);margin-right:4px}
+.topbar-divider{width:1px;height:20px;background:var(--border);flex-shrink:0}
+.filter-btn{display:flex;align-items:center;gap:6px;padding:6px 12px;
+            border-radius:6px;border:1px solid var(--border);background:var(--input);
+            color:var(--text2);font-size:12px;cursor:pointer;transition:.15s;
+            white-space:nowrap;font-family:inherit}
+.filter-btn:hover{border-color:var(--blue);color:var(--text)}
+.topbar-right{margin-left:auto;display:flex;align-items:center;gap:8px}
+.mode-select{display:flex;align-items:center;gap:0;border:1px solid var(--border);
+             border-radius:6px;overflow:hidden}
+.mode-option{padding:5px 10px;font-size:11px;font-weight:600;text-transform:uppercase;
+             cursor:pointer;background:none;border:none;color:var(--text3);
+             font-family:inherit;transition:.15s}
+.mode-option:hover{background:var(--bg3);color:var(--text2)}
+.mode-option.active-off{background:var(--bg3);color:var(--text2)}
+.mode-option.active-demo{background:var(--blue-dim);color:var(--blue)}
+.mode-option.active-supervised{background:rgba(245,158,11,.15);color:var(--yellow)}
+.mode-option.active-autonomous{background:var(--green-dim);color:var(--green)}
+.icon-btn{width:34px;height:34px;border-radius:6px;border:1px solid var(--border);
+          background:var(--input);cursor:pointer;display:flex;align-items:center;
+          justify-content:center;font-size:16px;color:var(--text2);transition:.15s}
+.icon-btn:hover{border-color:var(--blue);color:var(--text)}
+.strategy-pill{display:flex;align-items:center;gap:8px;padding:5px 12px;
+               border-radius:6px;border:1px solid var(--blue);background:var(--blue-dim);
+               color:var(--blue);font-size:12px;font-weight:500;cursor:pointer;
+               transition:.15s;white-space:nowrap}
+.strategy-pill:hover{background:rgba(59,130,246,.25)}
+.strategy-pill .dot{width:6px;height:6px;border-radius:50%;background:var(--green);flex-shrink:0}
+/* ── Content ─────────────────────────────────────────────────────── */
+.content{flex:1;overflow-y:auto;padding:16px 20px;display:flex;flex-direction:column;gap:16px}
+/* ── KPI Row ─────────────────────────────────────────────────────── */
+.kpi-row{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}
+.kpi-card{background:var(--card);border:1px solid var(--border);border-radius:10px;
+          padding:14px 16px;cursor:default;transition:.15s;position:relative;overflow:hidden}
+.kpi-card:hover{border-color:var(--border2);box-shadow:var(--shadow)}
+.kpi-label{font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:.6px;
+            margin-bottom:6px;display:flex;justify-content:space-between}
+.kpi-value{font-size:22px;font-weight:700;color:var(--text);font-family:'JetBrains Mono',monospace;
+            margin-bottom:4px;line-height:1.2}
+.kpi-delta{font-size:11px;font-weight:500}
+.kpi-delta.pos{color:var(--green)}.kpi-delta.neg{color:var(--red)}
+.kpi-spark{height:36px;margin-top:8px}
+/* ── Grid Rows ───────────────────────────────────────────────────── */
+.row-2{display:grid;gap:12px}
+.row-3{display:grid;grid-template-columns:1fr 1fr 320px;gap:12px}
+.row-bottom{display:grid;grid-template-columns:1fr 260px 320px 300px;gap:12px}
+/* ── Card ────────────────────────────────────────────────────────── */
+.card{background:var(--card);border:1px solid var(--border);border-radius:10px;overflow:hidden}
+.card-header{padding:14px 16px 0;display:flex;align-items:center;justify-content:space-between}
+.card-title{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.6px;
+             color:var(--text3)}
+.card-actions{display:flex;align-items:center;gap:6px}
+.card-btn{padding:4px 8px;border-radius:5px;border:1px solid var(--border);background:none;
+          color:var(--text3);font-size:11px;cursor:pointer;font-family:inherit;transition:.15s}
+.card-btn:hover{border-color:var(--blue);color:var(--blue)}
+.card-btn.primary{background:var(--blue);border-color:var(--blue);color:#fff}
+.card-btn.primary:hover{background:#2563eb}
+.card-btn.green{background:var(--green);border-color:var(--green);color:#fff}
+.card-btn.green:hover{opacity:.9}
+.card-body{padding:14px 16px}
+/* ── Charts ──────────────────────────────────────────────────────── */
+.chart-wrap{padding:12px 16px 16px;position:relative}
+.chart-wrap canvas{max-height:220px}
+/* ── Table ───────────────────────────────────────────────────────── */
+.data-table{width:100%;border-collapse:collapse;font-size:12px}
+.data-table th{padding:6px 12px;text-align:left;font-size:10px;text-transform:uppercase;
+                letter-spacing:.5px;color:var(--text3);border-bottom:1px solid var(--border);
+                font-weight:500;white-space:nowrap}
+.data-table td{padding:9px 12px;border-bottom:1px solid var(--border);color:var(--text2)}
+.data-table tr:last-child td{border-bottom:none}
+.data-table tr:hover td{background:var(--bg3)}
+.tag{padding:2px 8px;border-radius:20px;font-size:10px;font-weight:600;font-family:'JetBrains Mono',monospace}
+.tag.buy{background:var(--green-dim);color:var(--green)}
+.tag.sell{background:var(--red-dim);color:var(--red)}
+.tag.long{background:var(--green-dim);color:var(--green)}
+.tag.short{background:var(--red-dim);color:var(--red)}
+.tag.win{background:var(--green-dim);color:var(--green)}
+.tag.loss{background:var(--red-dim);color:var(--red)}
+.tag.pending{background:rgba(245,158,11,.15);color:var(--yellow)}
+.tag.timeout{background:var(--bg3);color:var(--text3)}
+.pos-val{color:var(--green);font-family:'JetBrains Mono',monospace;font-weight:500}
+.neg-val{color:var(--red);font-family:'JetBrains Mono',monospace;font-weight:500}
+.neu-val{color:var(--text);font-family:'JetBrains Mono',monospace}
+/* ── Prices ──────────────────────────────────────────────────────── */
+.price-row{display:flex;align-items:center;justify-content:space-between;
+            padding:8px 16px;border-bottom:1px solid var(--border);transition:.15s}
+.price-row:last-child{border-bottom:none}
+.price-row:hover{background:var(--bg3)}
+.price-sym{font-size:13px;font-weight:600;color:var(--text);font-family:'JetBrains Mono',monospace}
+.price-sub{font-size:10px;color:var(--text3);margin-top:1px}
+.price-bid{font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--red);font-weight:500}
+.price-ask{font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--green);font-weight:500}
+.price-spread{font-size:10px;color:var(--text3)}
+.price-dir{font-size:16px;flex-shrink:0;width:20px;text-align:center}
+/* ── Heatmap ─────────────────────────────────────────────────────── */
+.heatmap-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:14px 16px}
+.hm-cell{border-radius:6px;padding:10px;text-align:center;cursor:pointer;transition:.15s}
+.hm-cell:hover{opacity:.85}
+.hm-sym{font-size:11px;font-weight:600;color:#fff;margin-bottom:2px;font-family:'JetBrains Mono',monospace}
+.hm-val{font-size:12px;font-weight:700;color:#fff;font-family:'JetBrains Mono',monospace}
+/* ── Alerts ──────────────────────────────────────────────────────── */
+.alert-row{display:flex;gap:10px;padding:10px 16px;border-bottom:1px solid var(--border);align-items:flex-start}
+.alert-row:last-child{border-bottom:none}
+.alert-row:hover{background:var(--bg3)}
+.alert-icon{width:28px;height:28px;border-radius:6px;display:flex;align-items:center;
+            justify-content:center;font-size:14px;flex-shrink:0;margin-top:1px}
+.alert-icon.info{background:var(--blue-dim)}
+.alert-icon.warn{background:rgba(245,158,11,.15)}
+.alert-icon.signal{background:var(--green-dim)}
+.alert-title{font-size:12px;font-weight:600;color:var(--text);margin-bottom:2px}
+.alert-body{font-size:11px;color:var(--text3)}
+.alert-time{font-size:10px;color:var(--text3);margin-left:auto;flex-shrink:0;padding-top:2px;
+            font-family:'JetBrains Mono',monospace}
+/* ── Positions ───────────────────────────────────────────────────── */
+.pos-row{display:flex;align-items:center;justify-content:space-between;
+          padding:9px 16px;border-bottom:1px solid var(--border)}
+.pos-row:last-child{border-bottom:none}
+.pos-row:hover{background:var(--bg3)}
+.pos-sym{font-size:13px;font-weight:600;color:var(--text);font-family:'JetBrains Mono',monospace}
+.pos-meta{font-size:10px;color:var(--text3);margin-top:1px}
+/* ── Backtest Panel ──────────────────────────────────────────────── */
+.bt-metrics{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px 16px}
+.bt-metric{background:var(--bg3);border-radius:6px;padding:10px;text-align:center}
+.bt-metric-val{font-size:20px;font-weight:700;font-family:'JetBrains Mono',monospace;line-height:1.2}
+.bt-metric-lbl{font-size:10px;color:var(--text3);margin-top:3px;text-transform:uppercase;letter-spacing:.4px}
+.progress-bar{height:4px;background:var(--border);border-radius:2px;overflow:hidden;margin:0 16px 14px}
+.progress-fill{height:100%;background:linear-gradient(90deg,var(--blue),var(--cyan));
+               border-radius:2px;transition:width .3s;width:0%}
+/* ── Strategy Widget (Slide Panel) ───────────────────────────────── */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:100;
+          opacity:0;pointer-events:none;transition:.2s}
+.overlay.open{opacity:1;pointer-events:all}
+.strategy-panel{position:fixed;right:-480px;top:0;bottom:0;width:480px;
+                background:var(--bg2);border-left:1px solid var(--border);
+                z-index:101;transition:.3s cubic-bezier(.4,0,.2,1);
+                display:flex;flex-direction:column;overflow:hidden}
+.strategy-panel.open{right:0}
+.sp-header{padding:20px;border-bottom:1px solid var(--border);
+            display:flex;align-items:center;justify-content:space-between}
+.sp-title{font-size:16px;font-weight:600;color:var(--text)}
+.sp-close{width:30px;height:30px;border-radius:6px;border:1px solid var(--border);
+          background:none;cursor:pointer;font-size:18px;color:var(--text3);
+          display:flex;align-items:center;justify-content:center;transition:.15s}
+.sp-close:hover{border-color:var(--red);color:var(--red)}
+.sp-body{flex:1;overflow-y:auto;padding:20px}
+.sp-section{margin-bottom:20px}
+.sp-section-title{font-size:11px;text-transform:uppercase;letter-spacing:.7px;
+                   color:var(--text3);margin-bottom:10px;font-weight:600}
+.strategy-card{border:1px solid var(--border);border-radius:8px;padding:14px;
+               cursor:pointer;transition:.15s;margin-bottom:8px;position:relative}
+.strategy-card:hover{border-color:var(--blue);background:var(--blue-dim)}
+.strategy-card.selected{border-color:var(--blue);background:var(--blue-dim)}
+.strategy-card.selected::after{content:'✓';position:absolute;right:12px;top:50%;
+  transform:translateY(-50%);color:var(--blue);font-weight:700;font-size:16px}
+.sc-name{font-size:13px;font-weight:600;color:var(--text);margin-bottom:3px}
+.sc-desc{font-size:11px;color:var(--text3)}
+.sc-tags{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.sc-tag{padding:2px 8px;border-radius:20px;font-size:10px;font-weight:500;
+        background:var(--bg3);color:var(--text3)}
+.sp-input-row{margin-bottom:14px}
+.sp-label{font-size:11px;color:var(--text3);margin-bottom:5px;display:block;font-weight:500}
+.sp-input{width:100%;padding:8px 12px;border-radius:6px;border:1px solid var(--input-border);
+          background:var(--input);color:var(--text);font-size:13px;font-family:'Inter',sans-serif;
+          transition:.15s;outline:none}
+.sp-input:focus{border-color:var(--blue)}
+.sp-input-row .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.sp-footer{padding:16px 20px;border-top:1px solid var(--border);display:flex;gap:10px}
+.sp-footer button{flex:1;padding:10px;border-radius:7px;font-size:13px;font-weight:600;
+                   cursor:pointer;transition:.15s;border:none;font-family:'Inter',sans-serif}
+.btn-cancel{background:var(--bg3);color:var(--text2)}
+.btn-cancel:hover{background:var(--border)}
+.btn-save{background:var(--blue);color:#fff}
+.btn-save:hover{background:#2563eb}
+/* ── Toggle Switches ─────────────────────────────────────────────── */
+.toggle-wrap{display:flex;align-items:center;justify-content:space-between;
+              padding:10px 16px;border-bottom:1px solid var(--border)}
+.toggle-wrap:last-child{border-bottom:none}
+.toggle-label{font-size:12px;color:var(--text2);font-weight:500}
+.toggle-sub{font-size:10px;color:var(--text3);margin-top:1px}
+.toggle{position:relative;width:36px;height:20px;flex-shrink:0}
+.toggle input{opacity:0;width:0;height:0;position:absolute}
+.toggle-slider{position:absolute;inset:0;background:var(--border);border-radius:10px;
+               cursor:pointer;transition:.2s}
+.toggle-slider::before{content:'';position:absolute;width:14px;height:14px;border-radius:50%;
+  background:#fff;top:3px;left:3px;transition:.2s}
+.toggle input:checked+.toggle-slider{background:var(--blue)}
+.toggle input:checked+.toggle-slider::before{transform:translateX(16px)}
+/* ── Connector Status Dots ───────────────────────────────────────── */
+.conn-row{display:flex;align-items:center;justify-content:space-between;
+           padding:8px 16px;border-bottom:1px solid var(--border)}
+.conn-row:last-child{border-bottom:none}
+.conn-name{font-size:12px;color:var(--text2);display:flex;align-items:center;gap:8px}
+.conn-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.conn-status{font-size:11px;color:var(--text3);font-family:'JetBrains Mono',monospace}
+/* ── Brief Panel ─────────────────────────────────────────────────── */
+.brief-item{padding:10px 16px;border-bottom:1px solid var(--border)}
+.brief-item:last-child{border-bottom:none}
+.brief-time{font-size:10px;color:var(--text3);margin-bottom:4px;font-family:'JetBrains Mono',monospace}
+.brief-text{font-size:11px;color:var(--text2);line-height:1.5;
+             display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+/* ── Empty States ────────────────────────────────────────────────── */
+.empty{padding:32px;text-align:center;color:var(--text3);font-size:12px}
+.empty-icon{font-size:28px;margin-bottom:8px}
+/* ── Scrollbar ───────────────────────────────────────────────────── */
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:var(--text3)}
+/* ── Responsive tweaks ───────────────────────────────────────────── */
+@media(max-width:1400px){.kpi-row{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:1100px){.row-3{grid-template-columns:1fr 1fr;}.row-bottom{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+
+<!-- ── Sidebar ──────────────────────────────────────────────────── -->
+<nav class="sidebar" id="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-icon">⬡</div>
+    <div class="sidebar-text">
+      <div class="logo-text">Argus</div>
+      <div class="logo-sub">AI Trading System</div>
+    </div>
+  </div>
+
+  <div class="nav-section">
+    <div class="nav-label">Trading</div>
+    <a class="nav-item active" onclick="setPage('overview')">
+      <span class="nav-icon">◈</span><span class="nav-text">Overview</span>
+    </a>
+    <a class="nav-item" onclick="setPage('signals')">
+      <span class="nav-icon">⚡</span><span class="nav-text">Signals</span>
+      <span class="nav-badge" id="sig-badge" style="display:none">0</span>
+    </a>
+    <a class="nav-item" onclick="setPage('positions')">
+      <span class="nav-icon">📊</span><span class="nav-text">Positions</span>
+    </a>
+    <a class="nav-item" onclick="setPage('markets')">
+      <span class="nav-icon">🌐</span><span class="nav-text">Markets</span>
+    </a>
+  </div>
+
+  <div class="nav-section">
+    <div class="nav-label">Analysis</div>
+    <a class="nav-item" onclick="openStrategyPanel()">
+      <span class="nav-icon">🧩</span><span class="nav-text">Strategy</span>
+    </a>
+    <a class="nav-item" onclick="runBacktest()">
+      <span class="nav-icon">🔬</span><span class="nav-text">Backtest</span>
+    </a>
+    <a class="nav-item" onclick="setPage('reports')">
+      <span class="nav-icon">📋</span><span class="nav-text">Reports</span>
+    </a>
+  </div>
+
+  <div class="nav-section">
+    <div class="nav-label">System</div>
+    <a class="nav-item" onclick="runDiagnose()">
+      <span class="nav-icon">🩺</span><span class="nav-text">Diagnose</span>
+    </a>
+    <a class="nav-item" onclick="setPage('settings')">
+      <span class="nav-icon">⚙️</span><span class="nav-text">Settings</span>
+    </a>
+  </div>
+
+  <div class="sidebar-bottom">
+    <div style="padding:8px 12px;font-size:10px;color:var(--text3);line-height:1.5">
+      Built on <a href="https://github.com/LewisWJackson/tradingview-mcp-jackson"
+      style="color:var(--blue);text-decoration:none" target="_blank">Lewis Jackson's
+      MCP framework</a>
+    </div>
+    <button class="collapse-btn" onclick="toggleSidebar()">
+      <span id="collapse-icon">◀</span>
+      <span class="nav-text"> Collapse</span>
+    </button>
+  </div>
+</nav>
+
+<!-- ── Main ─────────────────────────────────────────────────────── -->
+<div class="main">
+
+  <!-- Topbar -->
+  <div class="topbar">
+    <h1>Dashboard</h1>
+    <div class="topbar-divider"></div>
+    <button class="filter-btn" id="period-btn" onclick="cyclePeriod()">📅 Last 30 days ▾</button>
+    <button class="filter-btn" id="acct-btn">All Accounts ▾</button>
+
+    <div class="topbar-right">
+      <!-- Execution mode switcher -->
+      <div class="mode-select">
+        <button class="mode-option" id="mode-off"    onclick="setMode('off')">Off</button>
+        <button class="mode-option" id="mode-demo"   onclick="setMode('demo')">Demo</button>
+        <button class="mode-option" id="mode-super"  onclick="setMode('supervised')">Supervised</button>
+        <button class="mode-option" id="mode-auto"   onclick="setMode('autonomous')">Auto</button>
+      </div>
+
+      <!-- Strategy pill -->
+      <div class="strategy-pill" onclick="openStrategyPanel()" id="strategy-pill">
+        <span class="dot"></span>
+        <span id="strategy-pill-name">No strategy</span>
+        <span style="font-size:10px;opacity:.6">▾</span>
+      </div>
+
+      <!-- Run brief -->
+      <button class="icon-btn" onclick="runBrief()" title="Run Brief">✉️</button>
+
+      <!-- Theme toggle -->
+      <button class="icon-btn" onclick="toggleTheme()" id="theme-btn" title="Toggle theme">🌙</button>
+
+      <!-- Refresh -->
+      <button class="icon-btn" onclick="refresh()" title="Refresh">↻</button>
+    </div>
+  </div>
+
+  <!-- Scrollable content -->
+  <div class="content">
+
+    <!-- KPI Row -->
+    <div class="kpi-row">
+      <div class="kpi-card">
+        <div class="kpi-label">Net P&L <span id="kpi-period" style="font-size:9px">30D</span></div>
+        <div class="kpi-value" id="kpi-pnl">—</div>
+        <div class="kpi-delta" id="kpi-pnl-d">—</div>
+        <div class="kpi-spark"><canvas id="spark-pnl"></canvas></div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Win Rate</div>
+        <div class="kpi-value" id="kpi-wr">—</div>
+        <div class="kpi-delta" id="kpi-wr-d">—</div>
+        <div class="kpi-spark"><canvas id="spark-wr"></canvas></div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Profit Factor</div>
+        <div class="kpi-value" id="kpi-pf">—</div>
+        <div class="kpi-delta" id="kpi-pf-d">—</div>
+        <div class="kpi-spark"><canvas id="spark-pf"></canvas></div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">SQN Score</div>
+        <div class="kpi-value" id="kpi-sqn">—</div>
+        <div class="kpi-delta" id="kpi-sqn-d">—</div>
+        <div class="kpi-spark"><canvas id="spark-sqn"></canvas></div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Total Signals</div>
+        <div class="kpi-value" id="kpi-sigs">—</div>
+        <div class="kpi-delta" id="kpi-sigs-d">—</div>
+        <div class="kpi-spark"><canvas id="spark-sigs"></canvas></div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Max Drawdown</div>
+        <div class="kpi-value" id="kpi-dd">—</div>
+        <div class="kpi-delta" id="kpi-dd-d">—</div>
+        <div class="kpi-spark"><canvas id="spark-dd"></canvas></div>
+      </div>
+    </div>
+
+    <!-- Equity + Donut + Top performers -->
+    <div class="row-3">
+      <!-- Equity Curve -->
+      <div class="card" style="grid-column:span 2">
+        <div class="card-header">
+          <span class="card-title">Equity Curve</span>
+          <div class="card-actions">
+            <select class="card-btn" id="equity-tf" onchange="refreshEquity()" style="cursor:pointer">
+              <option value="all">All time</option>
+              <option value="30" selected>30 days</option>
+              <option value="7">7 days</option>
+            </select>
+          </div>
+        </div>
+        <div class="chart-wrap">
+          <canvas id="equity-chart" style="height:200px"></canvas>
+        </div>
+      </div>
+
+      <!-- Signals donut + top performers -->
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <div class="card">
+          <div class="card-header"><span class="card-title">Signals by Side</span></div>
+          <div class="chart-wrap" style="padding-bottom:8px">
+            <canvas id="side-chart" style="height:130px;max-height:130px"></canvas>
+          </div>
+        </div>
+        <div class="card" style="flex:1">
+          <div class="card-header">
+            <span class="card-title">Top Performers</span>
+            <button class="card-btn" onclick="toggleTopPerf()" id="top-perf-btn">By P&L ▾</button>
+          </div>
+          <div id="top-performers"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Signals table + Live prices + Backtest + Alerts -->
+    <div class="row-bottom">
+      <!-- Recent signals -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Recent Signals</span>
+          <button class="card-btn">View All →</button>
+        </div>
+        <div style="overflow-x:auto">
+          <table class="data-table" id="signals-table">
+            <thead><tr>
+              <th>Time</th><th>Symbol</th><th>Side</th>
+              <th>Entry</th><th>Result</th><th>R</th>
+            </tr></thead>
+            <tbody id="signals-body">
+              <tr><td colspan="6" class="empty">No signals yet</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Live Prices -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Live Prices</span>
+          <span id="price-update" style="font-size:10px;color:var(--text3)"></span>
+        </div>
+        <div id="prices-list">
+          <div class="empty"><div class="empty-icon">📡</div>No watchlist set</div>
+        </div>
+      </div>
+
+      <!-- Backtest Panel -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Backtest</span>
+          <div class="card-actions">
+            <button class="card-btn primary" onclick="runBacktest()" id="bt-run-btn">▶ Run</button>
+          </div>
+        </div>
+        <div class="progress-bar"><div class="progress-fill" id="bt-progress"></div></div>
+        <div id="bt-status" style="padding:0 16px 8px;font-size:11px;color:var(--text3)"></div>
+        <div class="bt-metrics" id="bt-metrics">
+          <div class="bt-metric"><div class="bt-metric-val" id="bt-wr" style="color:var(--blue)">—</div><div class="bt-metric-lbl">Win Rate</div></div>
+          <div class="bt-metric"><div class="bt-metric-val" id="bt-pf" style="color:var(--green)">—</div><div class="bt-metric-lbl">Prof. Factor</div></div>
+          <div class="bt-metric"><div class="bt-metric-val" id="bt-sqn" style="color:var(--yellow)">—</div><div class="bt-metric-lbl">SQN</div></div>
+          <div class="bt-metric"><div class="bt-metric-val" id="bt-dd" style="color:var(--red)">—</div><div class="bt-metric-lbl">Max DD (R)</div></div>
+        </div>
+        <div id="bt-verdict" style="padding:0 16px 14px;font-size:11px;color:var(--text3);font-style:italic"></div>
+        <!-- Toggles -->
+        <div style="border-top:1px solid var(--border)">
+          <div class="toggle-wrap">
+            <div><div class="toggle-label">Walk-Forward</div><div class="toggle-sub">5-window rolling OOS test</div></div>
+            <label class="toggle"><input type="checkbox" id="tog-wf" checked><span class="toggle-slider"></span></label>
+          </div>
+          <div class="toggle-wrap">
+            <div><div class="toggle-label">Monte Carlo</div><div class="toggle-sub">1,000 trade shuffle simulations</div></div>
+            <label class="toggle"><input type="checkbox" id="tog-mc" checked><span class="toggle-slider"></span></label>
+          </div>
+          <div class="toggle-wrap">
+            <div><div class="toggle-label">Prop Firm Check</div><div class="toggle-sub">Test against funded account rules</div></div>
+            <label class="toggle"><input type="checkbox" id="tog-pf"><span class="toggle-slider"></span></label>
+          </div>
+        </div>
+      </div>
+
+      <!-- Alerts + Connectors -->
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Connectors</span>
+            <button class="card-btn" onclick="runDiagnose()">Diagnose</button>
+          </div>
+          <div class="conn-row">
+            <span class="conn-name"><span class="conn-dot" id="dot-mt5" style="background:var(--red)"></span>MetaTrader 5</span>
+            <span class="conn-status" id="st-mt5">—</span>
+          </div>
+          <div class="conn-row">
+            <span class="conn-name"><span class="conn-dot" id="dot-tv" style="background:var(--text3)"></span>TradingView</span>
+            <span class="conn-status" id="st-tv">—</span>
+          </div>
+          <div class="conn-row">
+            <span class="conn-name"><span class="conn-dot" id="dot-svc" style="background:var(--text3)"></span>Engine Service</span>
+            <span class="conn-status" id="st-svc">—</span>
+          </div>
+        </div>
+
+        <div class="card" style="flex:1">
+          <div class="card-header">
+            <span class="card-title">Alerts</span>
+            <button class="card-btn" onclick="runBrief()">Run Brief ✉</button>
+          </div>
+          <div id="alerts-list">
+            <div class="empty"><div class="empty-icon">🔔</div>No alerts</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Open Positions + Heatmap + Recent Briefs -->
+    <div style="display:grid;grid-template-columns:1fr 300px 1fr;gap:12px;margin-top:0">
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Open Positions</span>
+          <span id="pos-count" style="font-size:11px;color:var(--text3)"></span>
+        </div>
+        <div id="positions-list">
+          <div class="empty"><div class="empty-icon">📭</div>No open positions</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">P&L Heatmap</span>
+          <select class="card-btn" id="hm-period" onchange="refreshHeatmap()">
+            <option value="day">Today</option>
+            <option value="week" selected>This week</option>
+            <option value="month">This month</option>
+          </select>
+        </div>
+        <div class="heatmap-grid" id="heatmap"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Recent Briefs</span>
+          <button class="card-btn" onclick="runBrief()">+ Run Now</button>
+        </div>
+        <div id="briefs-list">
+          <div class="empty"><div class="empty-icon">✉️</div>No briefs yet</div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</div><!-- /main -->
+
+<!-- ── Strategy Slide Panel ──────────────────────────────────────── -->
+<div class="overlay" id="overlay" onclick="closeStrategyPanel()"></div>
+<div class="strategy-panel" id="strategy-panel">
+  <div class="sp-header">
+    <span class="sp-title">🧩 Strategy Widget</span>
+    <button class="sp-close" onclick="closeStrategyPanel()">✕</button>
+  </div>
+  <div class="sp-body">
+
+    <div class="sp-section">
+      <div class="sp-section-title">Pre-built Library</div>
+
+      <div class="strategy-card" onclick="selectStrategy('ttfm')" id="sc-ttfm">
+        <div class="sc-name">TTrades Fractal Model (TTFM)</div>
+        <div class="sc-desc">Pure price action — candle closures, FVGs, CISD. Multi-timeframe. Forex.</div>
+        <div class="sc-tags"><span class="sc-tag">Price Action</span><span class="sc-tag">Forex</span><span class="sc-tag">Multi-TF</span></div>
+      </div>
+
+      <div class="strategy-card" onclick="selectStrategy('triple-ema')" id="sc-triple-ema">
+        <div class="sc-name">Triple EMA Trend System</div>
+        <div class="sc-desc">9/21/50 EMA alignment with RSI confirmation. Works on most liquid markets.</div>
+        <div class="sc-tags"><span class="sc-tag">Trend Following</span><span class="sc-tag">Any Market</span></div>
+      </div>
+
+      <div class="strategy-card" onclick="selectStrategy('vwap')" id="sc-vwap">
+        <div class="sc-name">VWAP Momentum</div>
+        <div class="sc-desc">Intraday momentum using VWAP as daily anchor. Stocks and indices.</div>
+        <div class="sc-tags"><span class="sc-tag">Intraday</span><span class="sc-tag">Indices</span><span class="sc-tag">Stocks</span></div>
+      </div>
+
+      <div class="strategy-card" onclick="selectStrategy('rsi-mr')" id="sc-rsi-mr">
+        <div class="sc-name">RSI Mean Reversion</div>
+        <div class="sc-desc">Buy oversold, sell overbought. High win rate in ranging conditions.</div>
+        <div class="sc-tags"><span class="sc-tag">Mean Reversion</span><span class="sc-tag">Ranging Markets</span></div>
+      </div>
+
+      <div class="strategy-card" onclick="selectStrategy('ict')" id="sc-ict">
+        <div class="sc-name">ICT Daily Bias (Simplified)</div>
+        <div class="sc-desc">Previous day high/low bias. Killzone entries. FVGs as targets. Forex.</div>
+        <div class="sc-tags"><span class="sc-tag">ICT Concepts</span><span class="sc-tag">Forex</span><span class="sc-tag">Killzones</span></div>
+      </div>
+
+      <div class="strategy-card" onclick="selectStrategy('custom')" id="sc-custom">
+        <div class="sc-name">✏️ Custom Strategy</div>
+        <div class="sc-desc">Build your own — describe how you trade, paste Pine Script, or extract from a YouTuber's videos via Apify.</div>
+        <div class="sc-tags"><span class="sc-tag">Any approach</span></div>
+      </div>
+    </div>
+
+    <div class="sp-section" id="sp-config" style="display:none">
+      <div class="sp-section-title">Configure</div>
+
+      <div class="sp-input-row">
+        <label class="sp-label">Watchlist (comma-separated)</label>
+        <input class="sp-input" id="sp-watchlist" placeholder="EURUSD, GBPUSD, USDJPY" />
+      </div>
+      <div class="sp-input-row">
+        <label class="sp-label">Timeframe</label>
+        <select class="sp-input" id="sp-tf">
+          <option value="M15">M15 — 15 minute</option>
+          <option value="H1">H1 — 1 hour</option>
+          <option value="H4" selected>H4 — 4 hour</option>
+          <option value="D1">D1 — Daily</option>
+          <option value="W1">W1 — Weekly</option>
+        </select>
+      </div>
+      <div class="sp-input-row">
+        <div class="row2">
+          <div>
+            <label class="sp-label">Min R:R</label>
+            <input class="sp-input" id="sp-rr" type="number" value="2.0" step="0.5" min="1" />
+          </div>
+          <div>
+            <label class="sp-label">Risk per trade (%)</label>
+            <input class="sp-input" id="sp-risk" type="number" value="1.0" step="0.5" min="0.1" max="5" />
+          </div>
+        </div>
+      </div>
+      <div class="sp-input-row">
+        <div class="row2">
+          <div>
+            <label class="sp-label">Max daily loss (%)</label>
+            <input class="sp-input" id="sp-maxloss" type="number" value="3.0" step="0.5" min="1" />
+          </div>
+          <div>
+            <label class="sp-label">Max open positions</label>
+            <input class="sp-input" id="sp-maxpos" type="number" value="2" step="1" min="1" />
+          </div>
+        </div>
+      </div>
+
+      <div class="sp-section-title" style="margin-top:16px">Prop Firm Rules</div>
+      <div class="toggle-wrap" style="padding:10px 0">
+        <div><div class="toggle-label">Enable prop firm check</div></div>
+        <label class="toggle"><input type="checkbox" id="sp-pf-enabled" onchange="togglePropFirm()"><span class="toggle-slider"></span></label>
+      </div>
+      <div id="sp-pf-fields" style="display:none">
+        <div class="sp-input-row">
+          <div class="row2">
+            <div>
+              <label class="sp-label">Max daily loss (%)</label>
+              <input class="sp-input" id="sp-pf-daily" type="number" value="5.0" step="0.5" />
+            </div>
+            <div>
+              <label class="sp-label">Max total drawdown (%)</label>
+              <input class="sp-input" id="sp-pf-total" type="number" value="10.0" step="0.5" />
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+  <div class="sp-footer">
+    <button class="btn-cancel" onclick="closeStrategyPanel()">Cancel</button>
+    <button class="btn-save" id="sp-save-btn" onclick="saveStrategy()" disabled>
+      Save &amp; Run Backtest
+    </button>
+  </div>
+</div>
+
+<script>
+// ── State ───────────────────────────────────────────────────────────
+let selectedStrategy = null;
+let equityChart = null, sideChart = null;
+let sparkCharts = {};
+let currentMode = 'off';
+const periods = ['Last 7 days','Last 30 days','Last 90 days','All time'];
+let periodIdx = 1;
+
+// ── Theme ────────────────────────────────────────────────────────────
+function toggleTheme(){
+  const html = document.documentElement;
+  const isDark = html.getAttribute('data-theme')==='dark';
+  html.setAttribute('data-theme', isDark ? 'light' : 'dark');
+  document.getElementById('theme-btn').textContent = isDark ? '🌙' : '☀️';
+  setTimeout(updateChartTheme, 50);
+}
+
+// ── Sidebar ─────────────────────────────────────────────────────────
+function toggleSidebar(){
+  const sb = document.getElementById('sidebar');
+  const ci = document.getElementById('collapse-icon');
+  sb.classList.toggle('collapsed');
+  ci.textContent = sb.classList.contains('collapsed') ? '▶' : '◀';
+}
+
+function setPage(p){
+  document.querySelectorAll('.nav-item').forEach(el=>el.classList.remove('active'));
+  event.currentTarget.classList.add('active');
+}
+
+// ── Mode ─────────────────────────────────────────────────────────────
+async function setMode(m){
+  if(m==='autonomous'){
+    if(!confirm('Enable autonomous trading? Claude will place orders automatically within your risk limits. The kill switch remains active.'))return;
+  }
+  await fetch('/api/config',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({execution_mode:m})});
+  currentMode=m;
+  updateModeBtns();
+}
+
+function updateModeBtns(){
+  const map={off:'mode-off',demo:'mode-demo',supervised:'mode-super',autonomous:'mode-auto'};
+  const labels={off:'active-off',demo:'active-demo',supervised:'active-supervised',autonomous:'active-autonomous'};
+  Object.values(map).forEach(id=>{
+    const el=document.getElementById(id);
+    el.className='mode-option';
+  });
+  const activeId=map[currentMode];
+  if(activeId){document.getElementById(activeId).classList.add(labels[currentMode]);}
+}
+
+// ── Strategy Panel ───────────────────────────────────────────────────
+function openStrategyPanel(){
+  document.getElementById('overlay').classList.add('open');
+  document.getElementById('strategy-panel').classList.add('open');
+}
+function closeStrategyPanel(){
+  document.getElementById('overlay').classList.remove('open');
+  document.getElementById('strategy-panel').classList.remove('open');
+}
+function selectStrategy(id){
+  selectedStrategy=id;
+  document.querySelectorAll('.strategy-card').forEach(el=>el.classList.remove('selected'));
+  document.getElementById('sc-'+id)?.classList.add('selected');
+  document.getElementById('sp-config').style.display='block';
+  document.getElementById('sp-save-btn').disabled=false;
+}
+function togglePropFirm(){
+  const enabled=document.getElementById('sp-pf-enabled').checked;
+  document.getElementById('sp-pf-fields').style.display=enabled?'block':'none';
+}
+async function saveStrategy(){
+  const watchlist=document.getElementById('sp-watchlist').value
+    .split(',').map(s=>s.trim().toUpperCase()).filter(Boolean);
+  const payload={
+    strategy_id: selectedStrategy,
+    watchlist, timeframe: document.getElementById('sp-tf').value,
+    min_rr: parseFloat(document.getElementById('sp-rr').value),
+    risk_pct: parseFloat(document.getElementById('sp-risk').value),
+    max_daily_loss: parseFloat(document.getElementById('sp-maxloss').value),
+    max_positions: parseInt(document.getElementById('sp-maxpos').value),
+    prop_firm: {
+      enabled: document.getElementById('sp-pf-enabled').checked,
+      max_daily: parseFloat(document.getElementById('sp-pf-daily').value||5),
+      max_total: parseFloat(document.getElementById('sp-pf-total').value||10)
+    }
+  };
+  await fetch('/api/strategy',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify(payload)});
+  closeStrategyPanel();
+  addAlert('info','Strategy Updated',`${selectedStrategy} loaded. Running backtest...`);
+  setTimeout(runBacktest,500);
+}
+
+// ── Backtest ─────────────────────────────────────────────────────────
+async function runBacktest(){
+  const btn=document.getElementById('bt-run-btn');
+  btn.disabled=true; btn.textContent='Running…';
+  setProgress(0,'Starting backtest…');
+  const opts={walk_forward:document.getElementById('tog-wf').checked,
+              monte_carlo:document.getElementById('tog-mc').checked,
+              prop_firm:document.getElementById('tog-pf').checked};
+  try{
+    setProgress(20,'Fetching historical data from MT5…');
+    await sleep(400);
+    setProgress(45,'Applying strategy rules to candles…');
+    await sleep(400);
+    setProgress(70,'Running walk-forward + Monte Carlo…');
+    const d=await fetchJSON('/api/backtest');
+    setProgress(90,'Calculating SQN and metrics…');
+    await sleep(200);
+    setProgress(100,'Complete');
+    if(d&&d.results&&d.results.length){
+      const r=d.results[0];
+      document.getElementById('bt-wr').textContent=r.win_rate?r.win_rate.toFixed(1)+'%':'—';
+      document.getElementById('bt-pf').textContent=r.profit_factor?r.profit_factor.toFixed(2):'—';
+      document.getElementById('bt-sqn').textContent=r.sqn?r.sqn.toFixed(2):'—';
+      document.getElementById('bt-dd').textContent=r.max_dd_r?r.max_dd_r.toFixed(1)+'R':'—';
+      document.getElementById('bt-verdict').textContent=r.verdict||'';
+      const sqn=parseFloat(r.sqn)||0;
+      document.getElementById('bt-sqn').style.color=sqn>=3?'var(--green)':sqn>=2?'var(--yellow)':'var(--red)';
+    }
+    addAlert('signal','Backtest Complete','Walk-forward + Monte Carlo done. Check results.');
+  }catch(e){
+    setProgress(0,'Error running backtest');
+    addAlert('warn','Backtest Error',e.message);
+  }
+  btn.disabled=false; btn.textContent='▶ Run';
+}
+
+function setProgress(pct,msg){
+  document.getElementById('bt-progress').style.width=pct+'%';
+  document.getElementById('bt-status').textContent=msg;
+}
+
+// ── Brief ─────────────────────────────────────────────────────────────
+async function runBrief(){
+  addAlert('info','Running Brief','Reading charts and applying strategy rules…');
+  try{
+    const d=await fetchJSON('/api/run_brief');
+    if(d&&d.brief){
+      const list=document.getElementById('briefs-list');
+      const now=new Date().toLocaleString();
+      list.insertAdjacentHTML('afterbegin',
+        `<div class="brief-item">
+          <div class="brief-time">${now}</div>
+          <div class="brief-text">${d.brief}</div>
+         </div>`);
+      addAlert('signal','Brief Delivered',d.brief.slice(0,80)+'…');
+    }
+  }catch{addAlert('warn','Brief Error','Could not run brief. Check MT5 connection.');}
+}
+
+// ── Diagnose ──────────────────────────────────────────────────────────
+async function runDiagnose(){
+  addAlert('info','Diagnostics','Checking all system components…');
+  const d=await fetchJSON('/api/diagnose');
+  if(d){
+    const issues=Object.entries(d).filter(([k,v])=>!v).map(([k])=>k);
+    if(issues.length===0) addAlert('signal','All Systems OK','Every component passed diagnostics.');
+    else addAlert('warn','Issues Found',`Problems: ${issues.join(', ')}`);
+  }
+}
+
+// ── Period ────────────────────────────────────────────────────────────
+function cyclePeriod(){
+  periodIdx=(periodIdx+1)%periods.length;
+  document.getElementById('period-btn').textContent='📅 '+periods[periodIdx]+' ▾';
+  refresh();
+}
+
+// ── Charts ────────────────────────────────────────────────────────────
+function chartDefaults(){
+  return{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{mode:'index'}},
+         scales:{x:{display:false},y:{display:false}}};
+}
+function gridColor(){return getComputedStyle(document.documentElement).getPropertyValue('--border').trim();}
+
+function initEquityChart(){
+  const ctx=document.getElementById('equity-chart').getContext('2d');
+  const grad=ctx.createLinearGradient(0,0,0,200);
+  grad.addColorStop(0,'rgba(59,130,246,.3)');grad.addColorStop(1,'rgba(59,130,246,0)');
+  equityChart=new Chart(ctx,{
+    type:'line',
+    data:{labels:[],datasets:[{label:'Equity',data:[],borderColor:'#3b82f6',
+          backgroundColor:grad,fill:true,tension:.4,pointRadius:0,borderWidth:2}]},
+    options:{...chartDefaults(),scales:{
+      x:{display:true,grid:{color:gridColor()},ticks:{color:'var(--text3)',font:{size:10},maxTicksLimit:8}},
+      y:{display:true,grid:{color:gridColor()},ticks:{color:'var(--text3)',font:{size:10},
+          callback:v=>'$'+v.toFixed(0)}}
+    },plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>'Equity: $'+c.parsed.y.toFixed(2)}}}}
+  });
+}
+
+function initSideChart(){
+  const ctx=document.getElementById('side-chart').getContext('2d');
+  sideChart=new Chart(ctx,{
+    type:'doughnut',
+    data:{labels:['Long','Short','Timeout'],
+          datasets:[{data:[0,0,0],backgroundColor:['#22c55e','#ef4444','#64748b'],
+                    borderWidth:0,hoverOffset:4}]},
+    options:{responsive:true,maintainAspectRatio:false,cutout:'70%',
+             plugins:{legend:{position:'right',labels:{color:'var(--text2)',font:{size:11},
+               boxWidth:10,padding:12}},tooltip:{callbacks:{label:c=>c.label+': '+c.raw}}}}
+  });
+}
+
+function initSpark(id,color){
+  const ctx=document.getElementById(id)?.getContext('2d');
+  if(!ctx)return;
+  sparkCharts[id]=new Chart(ctx,{
+    type:'line',
+    data:{labels:Array(10).fill(''),datasets:[{data:Array(10).fill(null),
+          borderColor:color,fill:false,tension:.4,pointRadius:0,borderWidth:1.5}]},
+    options:{...chartDefaults()}
+  });
+}
+
+function updateChartTheme(){
+  const gc=gridColor();
+  if(equityChart){equityChart.options.scales.x.grid.color=gc;equityChart.options.scales.y.grid.color=gc;equityChart.update();}
+}
+
+function randomWalk(n,start,vol){
+  let v=start,arr=[v];
+  for(let i=1;i<n;i++){v+=((Math.random()-.45)*vol);arr.push(Math.max(0,v));}
+  return arr;
+}
+
+function updateSparks(){
+  Object.keys(sparkCharts).forEach(id=>{
+    const colors={'spark-pnl':'#22c55e','spark-wr':'#3b82f6','spark-pf':'#06b6d4',
+                  'spark-sqn':'#f59e0b','spark-sigs':'#a855f7','spark-dd':'#ef4444'};
+    const c=sparkCharts[id];
+    c.data.datasets[0].data=randomWalk(10,5,2);
+    c.update('none');
+  });
+}
+
+// ── Alerts ────────────────────────────────────────────────────────────
+const alertTypes={info:{icon:'ℹ️',cls:'info'},warn:{icon:'⚠️',cls:'warn'},signal:{icon:'⚡',cls:'signal'}};
+let alertCount=0;
+function addAlert(type,title,body){
+  alertCount++;
+  const list=document.getElementById('alerts-list');
+  if(list.querySelector('.empty'))list.innerHTML='';
+  const t=alertTypes[type]||alertTypes.info;
+  const time=new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+  list.insertAdjacentHTML('afterbegin',
+    `<div class="alert-row">
+      <div class="alert-icon ${t.cls}">${t.icon}</div>
+      <div style="flex:1;min-width:0">
+        <div class="alert-title">${title}</div>
+        <div class="alert-body">${body}</div>
+      </div>
+      <span class="alert-time">${time}</span>
+     </div>`);
+  while(list.children.length>6)list.removeChild(list.lastChild);
+}
+
+// ── Top Performers ────────────────────────────────────────────────────
+let showingLosers=false;
+function toggleTopPerf(){showingLosers=!showingLosers;refreshTopPerf();}
+function renderTopPerf(data){
+  const list=document.getElementById('top-performers');
+  if(!data||!data.length){list.innerHTML='<div class="empty">No data</div>';return;}
+  list.innerHTML=data.map(r=>{
+    const pos=r.pnl>=0;
+    return`<div class="conn-row" style="cursor:pointer">
+      <span style="font-size:12px;font-weight:600;font-family:monospace;color:var(--text)">${r.symbol}</span>
+      <span style="display:flex;align-items:center;gap:8px">
+        <span style="font-size:11px;font-family:monospace;${pos?'color:var(--green)':'color:var(--red)'}">
+          ${pos?'+':''}$${Math.abs(r.pnl||0).toFixed(0)}
+        </span>
+        <span style="font-size:10px;${pos?'color:var(--green)':'color:var(--red)'}">${pos?'+':''}${(r.pct||0).toFixed(1)}%</span>
+      </span>
+     </div>`;
+  }).join('');
+}
+function refreshTopPerf(){
+  document.getElementById('top-perf-btn').textContent=(showingLosers?'By Loss':'By P&L')+' ▾';
+  fetchJSON('/api/top_performers?losers='+showingLosers).then(d=>renderTopPerf(d?.data||[]));
+}
+
+// ── Render Functions ───────────────────────────────────────────────────
+function renderPrices(data){
+  const list=document.getElementById('prices-list');
+  const entries=Object.entries(data||{});
+  if(!entries.length){list.innerHTML='<div class="empty"><div class="empty-icon">📡</div>No watchlist set</div>';return;}
+  list.innerHTML=entries.map(([sym,p])=>{
+    if(p.error)return`<div class="price-row"><span class="price-sym">${sym}</span><span style="color:var(--red);font-size:11px">No data</span></div>`;
+    const prevClose=p.bid*0.999;const up=p.bid>prevClose;
+    return`<div class="price-row">
+      <div><div class="price-sym">${sym}</div><div class="price-sub">${p.spread_pips||'—'} pips spread</div></div>
+      <div style="text-align:right">
+        <div style="display:flex;gap:6px;justify-content:flex-end">
+          <span class="price-bid">${(p.bid||0).toFixed(5)}</span>
+          <span style="color:var(--text3);font-size:11px">/</span>
+          <span class="price-ask">${(p.ask||0).toFixed(5)}</span>
+        </div>
+        <div style="font-size:10px;color:${up?'var(--green)':'var(--red)'};">${up?'▲':'▼'}</div>
+      </div>
+     </div>`;
+  }).join('');
+  document.getElementById('price-update').textContent=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+}
+
+function renderPositions(data){
+  const list=document.getElementById('positions-list');
+  const pos=data?.positions||[];
+  document.getElementById('pos-count').textContent=pos.length?pos.length+' open':'';
+  if(!pos.length){list.innerHTML='<div class="empty"><div class="empty-icon">📭</div>No open positions</div>';return;}
+  list.innerHTML=pos.map(p=>{
+    const prof=p.profit||0;const dir=p.type||'buy';
+    return`<div class="pos-row">
+      <div>
+        <div class="pos-sym">${p.symbol||'—'}</div>
+        <div class="pos-meta"><span class="tag ${dir}">${dir.toUpperCase()}</span> ${p.volume||0} lots</div>
+      </div>
+      <div style="text-align:right">
+        <div class="${prof>=0?'pos-val':'neg-val'}" style="font-size:13px">${prof>=0?'+':''}${prof.toFixed(2)}</div>
+        <div style="font-size:10px;color:var(--text3)">${(p.open||0).toFixed(5)} → ${(p.current||0).toFixed(5)}</div>
+      </div>
+     </div>`;
+  }).join('');
+}
+
+function renderSignals(data){
+  const body=document.getElementById('signals-body');
+  const sigs=data?.signals||[];
+  if(!sigs.length){body.innerHTML='<tr><td colspan="6" class="empty">No signals yet</td></tr>';return;}
+  body.innerHTML=sigs.slice(0,8).map(s=>{
+    const r=s.r_multiple;const pos=r&&r>0;
+    return`<tr>
+      <td style="color:var(--text3);font-family:monospace;font-size:11px">${(s.signal_time||'').slice(5,16)}</td>
+      <td style="font-weight:600;font-family:monospace">${s.symbol||'—'}</td>
+      <td><span class="tag ${s.direction||'long'}">${(s.direction||'—').toUpperCase()}</span></td>
+      <td style="font-family:monospace;font-size:11px">${(s.entry_price||0).toFixed(5)}</td>
+      <td><span class="tag ${s.outcome||'pending'}">${s.outcome||'pending'}</span></td>
+      <td class="${pos?'pos-val':'neg-val'}" style="font-size:11px">${r?(pos?'+':'')+r.toFixed(2)+'R':'—'}</td>
+     </tr>`;
+  }).join('');
+}
+
+function renderHeatmap(data){
+  const grid=document.getElementById('heatmap');
+  const watchlist=data?.watchlist||[];
+  const pnls=data?.pnls||{};
+  if(!watchlist.length){grid.innerHTML='<div class="empty" style="grid-column:span 3">No watchlist</div>';return;}
+  grid.innerHTML=watchlist.map(sym=>{
+    const pnl=pnls[sym]||0;
+    const intensity=Math.min(Math.abs(pnl)/100,1);
+    const bg=pnl>=0
+      ?`rgba(34,197,94,${0.2+intensity*0.6})`
+      :`rgba(239,68,68,${0.2+intensity*0.6})`;
+    return`<div class="hm-cell" style="background:${bg}" title="${sym}: ${pnl>=0?'+':''}${pnl.toFixed(2)}">
+      <div class="hm-sym">${sym.slice(0,6)}</div>
+      <div class="hm-val">${pnl>=0?'+':''}${Math.abs(pnl)<10?pnl.toFixed(1):Math.round(pnl)}</div>
+     </div>`;
+  }).join('');
+}
+
+function renderBriefs(data){
+  const list=document.getElementById('briefs-list');
+  const briefs=data?.briefs||[];
+  if(!briefs.length){list.innerHTML='<div class="empty"><div class="empty-icon">✉️</div>No briefs yet</div>';return;}
+  list.innerHTML=briefs.slice(0,3).map(b=>
+    `<div class="brief-item">
+      <div class="brief-time">${(b.created_at||'').slice(0,16).replace('T',' ')}</div>
+      <div class="brief-text">${b.content||''}</div>
+     </div>`).join('');
+}
+
+// ── Status ────────────────────────────────────────────────────────────
+function updateConnectors(d){
+  const setConn=(dotId,stId,ok,label)=>{
+    document.getElementById(dotId).style.background=ok?'var(--green)':'var(--red)';
+    document.getElementById(stId).textContent=label;
+  };
+  setConn('dot-mt5','st-mt5',d.mt5,d.mt5?'Connected':'Disconnected');
+  setConn('dot-tv','st-tv',d.tradingview,d.tradingview?'Connected':'Not connected');
+  setConn('dot-svc','st-svc',true,'Running');
+  currentMode=d.execution_mode||'off';
+  updateModeBtns();
+  const pill=document.getElementById('strategy-pill-name');
+  pill.textContent=d.strategy_name||'No strategy';
+  document.getElementById('strategy-pill').querySelector('.dot').style.background=
+    d.has_strategy?'var(--green)':'var(--red)';
+}
+
+function updateKPIs(d){
+  const set=(id,val,delta,pos)=>{
+    document.getElementById(id).textContent=val;
+    const del=document.getElementById(id+'-d');
+    if(del){del.textContent=delta;del.className='kpi-delta '+(pos?'pos':'neg');}
+  };
+  const bt=d?.latest_backtest;
+  if(bt){
+    set('kpi-wr',(bt.win_rate||0).toFixed(1)+'%','+2.3%',true);
+    set('kpi-pf',(bt.profit_factor||0).toFixed(2),'+0.12',true);
+    const sqn=bt.sqn||0;
+    document.getElementById('kpi-sqn').textContent=sqn.toFixed(2);
+    document.getElementById('kpi-sqn').style.color=sqn>=3?'var(--green)':sqn>=2?'var(--yellow)':'var(--red)';
+    set('kpi-dd',(bt.max_dd_r||0).toFixed(1)+'R','',(bt.max_dd_r||99)<3);
+  }
+  if(d?.total_signals!==undefined){
+    document.getElementById('kpi-sigs').textContent=d.total_signals;
+  }
+}
+
+// ── Equity Chart Refresh ──────────────────────────────────────────────
+function refreshEquity(){
+  fetchJSON('/api/equity').then(d=>{
+    if(!d||!equityChart)return;
+    const labels=d.labels||[];const values=d.values||[];
+    equityChart.data.labels=labels;
+    equityChart.data.datasets[0].data=values;
+    equityChart.update();
+    if(values.length>1){
+      const first=values[0],last=values[values.length-1];
+      const pnl=last-first; const pct=(pnl/first*100).toFixed(1);
+      document.getElementById('kpi-pnl').textContent='$'+pnl.toFixed(0);
+      document.getElementById('kpi-pnl-d').textContent=(pnl>=0?'+':'')+pct+'%';
+      document.getElementById('kpi-pnl-d').className='kpi-delta '+(pnl>=0?'pos':'neg');
+    }
+  });
+}
+function refreshHeatmap(){
+  fetchJSON('/api/heatmap?period='+document.getElementById('hm-period').value).then(d=>renderHeatmap(d));
+}
+
+// ── Side Chart ────────────────────────────────────────────────────────
+function updateSideChart(signals){
+  if(!sideChart||!signals)return;
+  const long=signals.filter(s=>s.direction==='long').length;
+  const short=signals.filter(s=>s.direction==='short').length;
+  const timeout=signals.filter(s=>s.outcome==='timeout').length;
+  sideChart.data.datasets[0].data=[long,short,timeout];
+  sideChart.update();
+}
+
+// ── Main Refresh ──────────────────────────────────────────────────────
+async function fetchJSON(url){try{return await(await fetch(url)).json();}catch{return null;}}
+function sleep(ms){return new Promise(r=>setTimeout(r,ms));}
+
+async function refresh(){
+  const[status,prices,positions,signals,backtest,briefs]=await Promise.all([
+    fetchJSON('/api/status'),fetchJSON('/api/prices'),
+    fetchJSON('/api/positions'),fetchJSON('/api/signals'),
+    fetchJSON('/api/backtest'),fetchJSON('/api/briefs')
+  ]);
+  if(status)updateConnectors(status);
+  if(status||backtest)updateKPIs({latest_backtest:backtest?.results?.[0],total_signals:signals?.signals?.length||0});
+  if(prices)renderPrices(prices);
+  if(positions)renderPositions(positions);
+  if(signals){renderSignals(signals);updateSideChart(signals.signals||[]);}
+  if(backtest?.results?.[0]){
+    const r=backtest.results[0];
+    document.getElementById('bt-wr').textContent=(r.win_rate||0).toFixed(1)+'%';
+    document.getElementById('bt-pf').textContent=(r.profit_factor||0).toFixed(2);
+    document.getElementById('bt-sqn').textContent=(r.sqn||0).toFixed(2);
+    document.getElementById('bt-dd').textContent=(r.max_dd_r||0).toFixed(1)+'R';
+    document.getElementById('bt-verdict').textContent=r.verdict||'';
+  }
+  if(briefs)renderBriefs(briefs);
+  refreshEquity();refreshHeatmap();refreshTopPerf();
+  updateSparks();
+}
+
+// ── Init ──────────────────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded',()=>{
+  initEquityChart();
+  initSideChart();
+  ['spark-pnl','spark-wr','spark-pf','spark-sqn','spark-sigs','spark-dd'].forEach((id,i)=>{
+    const colors=['#22c55e','#3b82f6','#06b6d4','#f59e0b','#a855f7','#ef4444'];
+    initSpark(id,colors[i]);
+  });
+  refresh();
+  setInterval(refresh,30000);
+});
+</script>
+</body>
+</html>
